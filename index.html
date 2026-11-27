@@ -51,8 +51,22 @@
 <section id="page-rules" class="content"><div class="section"><div class="sectionHead"><div><div class="kicker">OFFICIAL REGULATIONS</div><h2 data-i="rulesTitle">Competition rules</h2><p class="sub" data-i="rulesSub">The foundations of fair and competitive play.</p></div></div><div class="rules" id="rulesArea"></div></div></section>
 <section id="page-discord" class="content"><div class="section"><div class="heroCard"><div class="eyebrow">REL COMMUNITY</div><h2 data-i="discordTitle">Join the REL community.</h2><p data-i="discordSub">Follow announcements, meet the clubs and stay up to date with the competition.</p><div class="actions"><a class="btn primary" id="discordLink" href="#" target="_blank" rel="noopener" data-i="joinDiscord">JOIN DISCORD</a></div><p class="sub" data-i="discordNote">Add your server invite link in the website configuration before publishing.</p></div></div></section>
 <section id="page-admin" class="content"><div class="section"><div class="sectionHead"><div><div class="kicker">CONTROL CENTER</div><h2>REL Admin Panel</h2><p class="sub" data-i="adminSub">Manage match results and player statistics.</p></div><span class="tag">DEMO MODE</span></div>
-<div class="notice" data-i="adminNotice">Demo admin panel: changes are saved in this browser only. A secure shared backend and administrator login are required for a live public league.</div>
-<div class="adminGrid"><div class="panel adminSide"><button class="active" onclick="adminTab('result',this)" data-i="submitResult">SUBMIT RESULT</button><button onclick="adminTab('players',this)" data-i="playerStats">PLAYER STATS</button><button onclick="adminTab('reset',this)" data-i="seasonTools">SEASON TOOLS</button></div>
+<div class="notice" id="adminNotice">Only authorized REL staff can access this control center.</div>
+<div id="adminLogin" class="panel" style="display:none;padding:24px;margin-bottom:20px">
+  <h3>REL ADMIN LOGIN</h3>
+  <p class="sub">Authorized personnel only.</p>
+
+  <label>Email</label>
+  <input id="adminEmail" type="email" placeholder="Your email">
+
+  <label>Password</label>
+  <input id="adminPassword" type="password" placeholder="Your password">
+
+  <button class="btn primary" onclick="relLogin()">SIGN IN</button>
+
+  <p id="loginMessage" class="sub"></p>
+</div>
+<div class="adminGrid" id="adminGrid" style="display:none">
 <div class="panel"><div class="panelBody" id="adminContent"></div></div></div></div></section>
 </main>
 <footer><div class="wrap footerrow"><div><b class="gold">REL</b> · RAGDOLL ELITE LEAGUE<br><span>© 2026 REL. <span data-i="allRights">All rights reserved.</span></span></div><div>MODERN SPORTS · BLACK & GOLD · EN / ES</div><button class="btn" onclick="openAdmin()" data-i="adminAccess">ADMIN ACCESS</button></div></footer>
@@ -93,7 +107,59 @@ function renderStats(){let all=[...results[1],...results[2]],played=all.filter(x
 function renderRules(){let rules=lang==="en"?[["FORMAT","Single Round Robin. Every club plays each opponent once."],["DIVISIONS","Two divisions with 12 clubs in each division."],["POINTS","Win: 3 points · Draw: 1 point · Loss: 0 points."],["SEASON","11 matchdays and 66 matches per division."],["PROMOTION & RELEGATION","Three clubs are promoted from Division 2 and three are relegated from Division 1 each season."],["TIE-BREAKERS","Points, goal difference, goals scored, then head-to-head."],["RESULTS","Results must be submitted and verified by an authorized league administrator."],["FAIR PLAY","All clubs and players are expected to respect league staff and opponents."]]:[["FORMATO","Todos contra todos. Cada club juega una vez contra cada rival."],["DIVISIONES","Dos divisiones con 12 clubes en cada una."],["PUNTOS","Victoria: 3 puntos · Empate: 1 punto · Derrota: 0 puntos."],["TEMPORADA","11 jornadas y 66 partidos por división."],["ASCENSOS Y DESCENSOS","Tres clubes ascienden de División 2 y tres descienden de División 1 cada temporada."],["DESEMPATES","Puntos, diferencia de goles, goles a favor y enfrentamiento directo."],["RESULTADOS","Los resultados deben ser enviados y verificados por un administrador autorizado."],["JUEGO LIMPIO","Se espera que todos los clubes y jugadores respeten al personal de la liga y a sus rivales."]];document.getElementById("rulesArea").innerHTML=rules.map(x=>`<div class="rule"><b>${x[0]}</b><p>${x[1]}</p></div>`).join("")}
 function renderAll(){renderHome();renderFixtures(fixtureDiv);renderTable(tableDiv);renderClubs(clubDiv);renderPlayers();renderStats();renderRules()}
 function toast(msg){let el=document.getElementById("toast");el.textContent=msg;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),2600)}
-function openAdmin(){go("admin");adminTab("result",document.querySelector(".adminSide button"))}
+async function openAdmin(){
+  go("admin");
+
+  const login = document.getElementById("adminLogin");
+  const grid = document.getElementById("adminGrid");
+
+  login.style.display = "block";
+  grid.style.display = "none";
+
+  const { data: { session } } = await relDB.auth.getSession();
+
+  if (!session) return;
+
+  const { data: profile, error } = await relDB
+    .from("profiles")
+    .select("role")
+    .eq("id", session.user.id)
+    .single();
+
+  if (error || !profile || !["owner", "staff"].includes(profile.role)) {
+    document.getElementById("loginMessage").textContent =
+      "You are not authorized to access the admin panel.";
+    return;
+  }
+  async function relLogin(){
+  const email = document.getElementById("adminEmail").value.trim();
+  const password = document.getElementById("adminPassword").value;
+  const message = document.getElementById("loginMessage");
+
+  if (!email || !password) {
+    message.textContent = "Enter your email and password.";
+    return;
+  }
+
+  message.textContent = "Signing in...";
+
+  const { error } = await relDB.auth.signInWithPassword({
+    email: email,
+    password: password
+  });
+
+  if (error) {
+    message.textContent = "Login failed. Check your email and password.";
+    return;
+  }
+
+  await openAdmin();
+}
+  login.style.display = "none";
+  grid.style.display = "";
+
+  adminTab("result", document.querySelector(".adminSide button"));
+}
 function adminTab(which,el){document.querySelectorAll(".adminSide button").forEach(x=>x.classList.remove("active"));if(el)el.classList.add("active");let c=document.getElementById("adminContent");if(which==="result"){c.innerHTML=`<h3>${lang==="en"?"Record a match result":"Registrar resultado"}</h3><div class="formrow"><div class="field"><label>${lang==="en"?"Division":"División"}</label><select id="aDiv" onchange="updateMatchOptions()"><option value="1">Division 1</option><option value="2">Division 2</option></select></div><div class="field"><label>${lang==="en"?"Match":"Partido"}</label><select id="aMatch"></select></div></div><div class="formrow"><div class="field"><label>${lang==="en"?"Home score":"Goles local"}</label><input id="aHome" type="number" min="0" value="0"></div><div class="field"><label>${lang==="en"?"Away score":"Goles visitante"}</label><input id="aAway" type="number" min="0" value="0"></div></div><button class="btn primary" onclick="submitResult()">${lang==="en"?"APPROVE RESULT & UPDATE TABLE":"APROBAR RESULTADO Y ACTUALIZAR TABLA"}</button>`;updateMatchOptions()}else if(which==="players"){c.innerHTML=`<h3>${lang==="en"?"Add / update player stats":"Añadir / actualizar estadísticas"}</h3><div class="field"><label>${lang==="en"?"Player name":"Nombre del jugador"}</label><input id="pName" placeholder="Player name"></div><div class="field"><label>${lang==="en"?"Club":"Club"}</label><select id="pTeam">${[...teams[1],...teams[2]].map(n=>`<option>${n}</option>`).join("")}</select></div><div class="formrow">${["goals","assists","apps","cs","yellow","red"].map(x=>`<div class="field"><label>${x}</label><input id="p_${x}" type="number" min="0" value="0"></div>`).join("")}</div><button class="btn primary" onclick="savePlayer()">${lang==="en"?"SAVE PLAYER STATS":"GUARDAR ESTADÍSTICAS"}</button>`}else{c.innerHTML=`<h3>${lang==="en"?"Season tools":"Herramientas de temporada"}</h3><p class="sub">${lang==="en"?"Reset demo results to start a clean season. This cannot be undone.":"Reinicia los resultados de demostración para comenzar una temporada limpia. Esta acción no se puede deshacer."}</p><button class="btn" onclick="resetSeason()">${lang==="en"?"RESET ALL RESULTS":"REINICIAR RESULTADOS"}</button>`}}
 function updateMatchOptions(){let d=+document.getElementById("aDiv").value;let sel=document.getElementById("aMatch");sel.innerHTML=results[d].map((m,i)=>`<option value="${i}">MD ${m.round}: ${m.home} vs ${m.away} ${m.status==="Played"?"(Played)":""}</option>`).join("")}
 function submitResult(){let d=+document.getElementById("aDiv").value,i=+document.getElementById("aMatch").value,h=document.getElementById("aHome").value,a=document.getElementById("aAway").value;if(h===""||a===""||+h<0||+a<0)return toast("Enter valid scores");let m=results[d][i];m.homeScore=+h;m.awayScore=+a;m.status="Played";save();renderAll();toast(lang==="en"?"Result approved. Tables updated.":"Resultado aprobado. Clasificaciones actualizadas.");}
