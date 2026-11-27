@@ -57,6 +57,7 @@
 </main>
 <footer><div class="wrap footerrow"><div><b class="gold">REL</b> · RAGDOLL ELITE LEAGUE<br><span>© 2026 REL. <span data-i="allRights">All rights reserved.</span></span></div><div>MODERN SPORTS · BLACK & GOLD · EN / ES</div><button class="btn" onclick="openAdmin()" data-i="adminAccess">ADMIN ACCESS</button></div></footer>
 <div class="toast" id="toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script> 
 <script>
 const teams={1:["Apex FC","Blackout United","Crimson City","Dynasty FC","Elite Eleven","Frostbite","Golden State","Iron Wolves","Kingsmen FC","Nightfall","Phantom XI","Vortex FC"],2:["Aftershock","Blitz FC","Cobalt United","Drift City","Eclipse FC","Firestorm","Gravity FC","Horizon","Nova Athletic","Outlaws FC","Rogue United","Stormbreakers"]};
 const playersDemo=[{name:"Player One",team:"Apex FC",goals:8,assists:4,apps:6,cs:2,yellow:1,red:0},{name:"Player Two",team:"Blackout United",goals:6,assists:5,apps:6,cs:1,yellow:0,red:0},{name:"Player Three",team:"Crimson City",goals:5,assists:3,apps:5,cs:0,yellow:2,red:0},{name:"Player Four",team:"Dynasty FC",goals:4,assists:6,apps:6,cs:1,yellow:1,red:0},{name:"Player Five",team:"Elite Eleven",goals:3,assists:2,apps:4,cs:1,yellow:0,red:0}];
@@ -65,6 +66,14 @@ en:{official:"OFFICIAL LEAGUE WEBSITE",heroTitle:'THE ELITE OF <span>RAGDOLL SOC
 es:{official:"SITIO WEB OFICIAL DE LA LIGA",heroTitle:'LA ÉLITE DEL <span>RAGDOLL SOCCER.</span>',heroLead:"Sigue la competición. Apoya a tu club. Lucha por el título. Bienvenido a REL, donde cada partido importa.",explore:"EXPLORAR LA LIGA",fixturesBtn:"VER PARTIDOS",season:"TEMPORADA ACTUAL",competition:"LA COMPETICIÓN",format:"Todos contra todos · 11 jornadas · 12 clubes por división",divisions:"Divisiones",clubs:"Clubes",matches:"Partidos por temporada",promotion:"Ascensos",overview:"RESUMEN DE LA LIGA",latest:"Última actividad",latestSub:"Resultados recientes y la lucha por los primeros puestos.",allMatches:"TODOS LOS PARTIDOS →",recentResults:"RESULTADOS RECIENTES",topTable:"DIVISIÓN 1 · TOP 5",fullTable:"TABLA COMPLETA",fixturesTitle:"Calendario y resultados",fixturesSub:"Cada partido. Cada resultado. Una lucha por el título.",tablesTitle:"Clasificaciones",tablesSub:"La tabla se actualiza automáticamente al aprobar un resultado.",tieBreak:"Desempates: Diferencia de goles → Goles a favor → Enfrentamiento directo.",clubsTitle:"Conoce los clubes",clubsSub:"24 plazas. Dos divisiones. Una liga.",playersTitle:"Estadísticas de jugadores",playersSub:"Rendimiento individual en toda la competición.",statsTitle:"Estadísticas de la liga",statsSub:"Un resumen de la temporada actual.",scorers:"MÁXIMOS GOLEADORES",assists:"MÁXIMOS ASISTENTES",rulesTitle:"Reglamento",rulesSub:"Las bases de una competición justa y competitiva.",discordTitle:"Únete a la comunidad REL.",discordSub:"Sigue los anuncios, conoce los clubes y mantente al día con la competición.",joinDiscord:"UNIRSE A DISCORD",discordNote:"Añade el enlace de invitación de tu servidor antes de publicar la web.",adminSub:"Gestiona resultados y estadísticas de jugadores.",adminNotice:"Panel de demostración: los cambios se guardan solo en este navegador. Para una liga pública se necesita una base de datos compartida y acceso seguro de administrador.",submitResult:"REGISTRAR RESULTADO",playerStats:"ESTADÍSTICAS",seasonTools:"HERRAMIENTAS DE TEMPORADA",allRights:"Todos los derechos reservados.",adminAccess:"ACCESO ADMIN"}
 };
 let lang="en",fixtureDiv=1,tableDiv=1,clubDiv=1,results=JSON.parse(localStorage.getItem("rel_results")||"null"),players=JSON.parse(localStorage.getItem("rel_players")||"null")||playersDemo;
+const REL_SUPABASE_URL = "https://rkuuvlicabbzdjfvgmdz.supabase.co";
+const REL_SUPABASE_KEY = "sb_publishable_Z2c4dJvvJP3GT5LuFyfhFQ_ChHTm5NX";
+
+const relDB = window.supabase.createClient(
+  REL_SUPABASE_URL,
+  REL_SUPABASE_KEY
+);
+
 function makeSchedule(){let out={1:[],2:[]};for(let d of [1,2]){let arr=[...teams[d]];for(let r=0;r<11;r++){for(let i=0;i<6;i++){let a=arr[i],b=arr[11-i];out[d].push({div:d,round:r+1,home:r%2?b:a,away:r%2?a:b,homeScore:null,awayScore:null,status:"Scheduled"});}let fixed=arr[0];let rest=arr.slice(1);rest.unshift(rest.pop());arr=[fixed,...rest];}}return out;}
 if(!results)results=makeSchedule();
 function save(){localStorage.setItem("rel_results",JSON.stringify(results));localStorage.setItem("rel_players",JSON.stringify(players));}
